@@ -46,7 +46,7 @@ readonly NODE_DIR="/opt/remnanode"
 readonly SS_DIR="/opt/selfsteal"
 readonly SS_CONTAINER="selfsteal-nginx"
 readonly SS_SOCKET="/dev/shm/nginx.sock"
-readonly SS_NGINX_TAG="1.29-alpine"
+readonly SS_NGINX_TAG="1.30.8-alpine"
 
 # wtm.sh больше не используется: WARP поднимаем через wgcf сами (шаг 7).
 readonly WARP_CONFIG="/etc/wireguard/warp.conf"

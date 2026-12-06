@@ -2063,18 +2063,6 @@ step_firewall() {
         ask_yn "Открыть тейлнету весь интерфейс (широко)?" n && ts_wide="y"
     fi
 
-    # ── Входящий 41641/udp ────────────────────────────────────────────────
-    local ts_udp="n"
-    if [[ -n "$ts_if" ]] && (( ts_open )); then
-        ts_udp="y"   # tailscaled его уже открыл; правило ufw — на случай --netfilter-mode=off
-    elif [[ -n "$ts_if" ]]; then
-        printf '\n%sTailscale слушает UDP 41641 для прямых соединений между пирами.%s\n' "$C_DIM" "$C_RESET"
-        dim "Закрыть можно: связь сохранится, но при неудачной пробивке NAT"
-        dim "трафик пойдёт через DERP-релеи — лишняя задержка и чужой сервер в пути."
-        dim "Риска в открытом порте нет: там WireGuard, чужой пакет отбрасывается."
-        ask_yn "Разрешить входящий 41641/udp?" y && ts_udp="y"
-    fi
-
     # ── План ──────────────────────────────────────────────────────────────
     printf '\n%sБудут применены правила:%s\n' "$C_BOLD" "$C_RESET"
     dim "default deny incoming / allow outgoing"
@@ -2088,7 +2076,6 @@ step_firewall() {
         elif [[ -n "$nodep" ]]; then
             dim "allow in on tailscale0 port $nodep    (только API ноды)"
         fi
-        [[ "$ts_udp" == "y" ]] && dim "allow 41641/udp                    (прямые соединения Tailscale)"
         (( ts_open )) && dim "(сейчас tailscaled и так пропускает тейлнет целиком, см. выше)"
     fi
     printf '\n'
@@ -2117,10 +2104,6 @@ step_firewall() {
         elif [[ -n "$nodep" ]]; then
             ufw allow in on "$ts_if" to any port "$nodep" proto tcp comment 'remnanode api' >/dev/null
             ok "Порт ноды $nodep открыт только на tailscale0"
-        fi
-        if [[ "$ts_udp" == "y" ]]; then
-            ufw allow 41641/udp comment 'tailscale direct' >/dev/null
-            ok "Разрешён входящий 41641/udp"
         fi
     fi
 
@@ -2449,7 +2432,6 @@ main() {
     preflight
 
     printf '\n%sБудут выполнены 10 шагов. Каждый можно пропустить.%s\n' "$C_DIM" "$C_RESET"
-    ask_yn "Начинаем?" y || { info "Отменено."; exit 0; }
 
     # Через run_step: неудача одного шага не отменяет остальные. Раньше
     # return 1, например, из шага WARP обрывал скрипт до файрвола.
